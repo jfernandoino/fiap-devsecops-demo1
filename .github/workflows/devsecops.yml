@@ -1,0 +1,71 @@
+name: DevSecOps Pipeline - Security Gates
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scanning:
+    name: 1. Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Executar Gitleaks
+        run: |
+          docker run --rm -v ${{ github.workspace }}:/path zricethezav/gitleaks:latest detect --source="/path" --verbose --redact
+
+  sast-python:
+    name: 2. SAST - Análise de Código (Bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar e rodar Bandit
+        run: |
+          pip install bandit
+          bandit -r app.py -ll
+
+  container-security:
+    name: 3. Container & CVE Scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Build da imagem Docker local
+        run: docker build -t pagamentos-api:${{ github.sha }} .
+
+      - name: Scan de Vulnerabilidades com Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'pagamentos-api:${{ github.sha }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+  deploy-producao:
+    name: 4. Deploy Automatizado (Produção)
+    needs: [secret-scanning, sast-python, container-security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy liberado com segurança
+        run: |
+          echo "✅ Todos os Security Gates foram aprovados!"
+          echo "🚀 Deploy seguro liberado!"
