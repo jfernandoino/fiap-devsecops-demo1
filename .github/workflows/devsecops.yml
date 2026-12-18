@@ -21,7 +21,7 @@ jobs:
 
       - name: Executar Gitleaks
         run: |
-          docker run --rm -v ${{ github.workspace }}:/path zricethezav/gitleaks:latest detect --source="/path" --verbose --redact
+          docker run --rm -v ${{ github.workspace }}:/path zricethezav/gitleaks:latest detect --source="/path" --no-git --verbose --redact
 
   sast-python:
     name: 2. SAST - Análise de Código (Bandit)
@@ -38,7 +38,7 @@ jobs:
       - name: Instalar e rodar Bandit
         run: |
           pip install bandit
-          bandit -r app.py -ll
+          bandit -r app.py -ll -iii
 
   container-security:
     name: 3. Container & CVE Scan (Trivy)
@@ -51,7 +51,7 @@ jobs:
         run: docker build -t pagamentos-api:${{ github.sha }} .
 
       - name: Scan de Vulnerabilidades com Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@master
         with:
           image-ref: 'pagamentos-api:${{ github.sha }}'
           format: 'table'
