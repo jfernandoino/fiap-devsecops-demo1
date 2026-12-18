@@ -16,9 +16,9 @@ def health():
 def diagnostico():
     host = request.args.get("host", "127.0.0.1")
     # FALHA 2: Command Injection (shell=True)
-    resultado = subprocess.check_output(f"ping -c 1 {host}", shell=True, text=True)
+    resultado = subprocess.check_output(f"ping -c 1 {host}", text=True)
     return jsonify({"host": host, "saida": resultado}), 200
 
 if __name__ == "__main__":
     # FALHA 3: debug=True em produção
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=False)
